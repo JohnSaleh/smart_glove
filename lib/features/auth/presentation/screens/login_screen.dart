@@ -8,6 +8,7 @@ import 'package:smart_glove/core/localization/locale_notifier.dart';
 
 import '../widgets/login_function.dart';
 import 'register_screen.dart';
+import '../../../../sensor.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -165,6 +166,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       MaterialPageRoute(builder: (_) => const RegisterScreen()),
                     ),
                     child: Text(context.tr('Sign up')),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => SensorScreen()),
+                      );
+                    },
+                    child: Text(context.tr('Sensors')),
                   ),
                 ],
               ),

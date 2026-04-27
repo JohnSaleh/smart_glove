@@ -20,6 +20,12 @@ dependencies:
   cached_network_image: ^3.3.1
   flutter_localizations:
     sdk: flutter
+  http: ^1.6.0
+  mqtt_server: ^1.0.0
+  mqtt_client: ^10.0.0
+  network_info_plus: ^5.0.0
+  flutter_blue_plus: ^1.35.0
+  permission_handler: ^11.3.1
 
 dev_dependencies:
   flutter_launcher_icons: ^0.13.1
