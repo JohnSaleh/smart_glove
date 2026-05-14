@@ -26,10 +26,10 @@ class _SensorScreenState extends State<SensorScreen> {
   int peak = 0;
 
   // ================= SERVO ANGLES =================
-  double servoEbham = 90;
-  double servoSababa = 90;
-  double servoWosta = 90;
-  double servoBensr = 90;
+  double servoEbham = 0;
+  double servoSababa = 180;
+  double servoWosta = 180;
+  double servoBensr = 0;
   double servoKhansr = 90;
 
   // ================= BLE VARIABLES =================
@@ -78,20 +78,25 @@ class _SensorScreenState extends State<SensorScreen> {
   Future<void> connectToESP32() async {
     // 1. Check if Bluetooth is actually turned on
     BluetoothAdapterState state = await FlutterBluePlus.adapterState.first;
-    
+
     if (state != BluetoothAdapterState.on) {
       debugPrint("Bluetooth is off. Aborting scan.");
-      
+
       // Show an alert dialog to the user
       if (mounted) {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text("Bluetooth Required"),
-            content: const Text("Please turn on Bluetooth in your phone's settings to connect to the Smart Glove."),
+            content: const Text(
+              "Please turn on Bluetooth in your phone's settings to connect to the Smart Glove.",
+            ),
             actions: [
               TextButton(
-                onPressed: () {Navigator.pop(context);  Navigator.pop(context);}, // Close the dialog and go back to the previous screen
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                }, // Close the dialog and go back to the previous screen
                 child: const Text("OK"),
               ),
             ],
@@ -124,10 +129,11 @@ class _SensorScreenState extends State<SensorScreen> {
 
             for (BluetoothService service in services) {
               if (service.uuid.toString() == targetServiceUuid) {
-                for (BluetoothCharacteristic characteristic in service.characteristics) {
-                  
+                for (BluetoothCharacteristic characteristic
+                    in service.characteristics) {
                   // Setup RX (Sending to ESP32)
-                  if (characteristic.uuid.toString() == targetCharacteristicUuid) {
+                  if (characteristic.uuid.toString() ==
+                      targetCharacteristicUuid) {
                     targetCharacteristic = characteristic;
                     debugPrint("Target Characteristic found!");
 
@@ -135,16 +141,38 @@ class _SensorScreenState extends State<SensorScreen> {
                     await targetCharacteristic!.write(messageToSend.codeUnits);
                     debugPrint("Sent initial data to ESP32 successfully.");
                   }
-                  
+
                   // Setup TX (Receiving from ESP32)
                   if (characteristic.uuid.toString() == targetTxUuid) {
-                    debugPrint("Target Characteristic (TX) found! Enabling notify...");
-                    
+                    debugPrint(
+                      "Target Characteristic (TX) found! Enabling notify...",
+                    );
+
                     await characteristic.setNotifyValue(true);
 
-                    characteristic.onValueReceived.listen((value){
-                      String incomingMessage = String.fromCharCodes(value);
-                      debugPrint("ESP32 says: $incomingMessage");
+                    characteristic.onValueReceived.listen((value) {
+                      String data = String.fromCharCodes(value);
+                      debugPrint("RAW: $data");
+
+                      List<String> parts = data.split(',');
+
+                      if (parts.length >= 10) {
+                        setState(() {
+                          // FLEX
+                          ebham = int.tryParse(parts[0]) ?? 0;
+                          sababa = int.tryParse(parts[1]) ?? 0;
+                          wosta = int.tryParse(parts[2]) ?? 0;
+                          bensr = int.tryParse(parts[3]) ?? 0;
+                          khansr = int.tryParse(parts[4]) ?? 0;
+
+                          // EMG
+                          rms = double.tryParse(parts[5]) ?? 0;
+                          mav = double.tryParse(parts[6]) ?? 0;
+                          variance = double.tryParse(parts[7]) ?? 0;
+                          zeroCross = int.tryParse(parts[8]) ?? 0;
+                          peak = int.tryParse(parts[9]) ?? 0;
+                        });
+                      }
                     });
                   }
                 }
